@@ -5,42 +5,26 @@ import java.util.*;
 
 public class SistemaDeEntregasEventoConsole {
 
-    enum Categoria {
+    enum TipoEvento {
         FESTA, SHOW, ESPORTE, CULTURAL, OUTRO
     }
 
-    static class Evento implements Serializable {
+    static class EventoInfo implements Serializable {
         private static final long serialVersionUID = 1L;
 
-        private String nome;
-        private String endereco;
-        private Categoria categoria;
-        private LocalDateTime dataHora;
-        private String descricao;
+        private String titulo;
+        private String local;
+        private TipoEvento tipo;
+        private LocalDateTime horario;
+        private String detalhes;
         private List<String> participantes = new ArrayList<>();
 
-        public Evento(String nome, String endereco, Categoria categoria, LocalDateTime dataHora, String descricao) {
-            this.nome = nome;
-            this.endereco = endereco;
-            this.categoria = categoria;
-            this.dataHora = dataHora;
-            this.descricao = descricao;
-        }
-
-        public String getNome() { return nome; }
-        public String getEndereco() { return endereco; }
-        public Categoria getCategoria() { return categoria; }
-        public LocalDateTime getDataHora() { return dataHora; }
-        public String getDescricao() { return descricao; }
-        public List<String> getParticipantes() { return participantes; }
-
-        public boolean isOcorrendoAgora() {
-            LocalDateTime agora = LocalDateTime.now();
-            return !agora.isBefore(dataHora) && agora.isBefore(dataHora.plusHours(2));
-        }
-
-        public boolean jaOcorreu() {
-            return LocalDateTime.now().isAfter(dataHora.plusHours(2));
+        public EventoInfo(String titulo, String local, TipoEvento tipo, LocalDateTime horario, String detalhes) {
+            this.titulo = titulo;
+            this.local = local;
+            this.tipo = tipo;
+            this.horario = horario;
+            this.detalhes = detalhes;
         }
 
         public void adicionarParticipante(String nomeUsuario) {
@@ -51,166 +35,167 @@ public class SistemaDeEntregasEventoConsole {
             participantes.remove(nomeUsuario);
         }
 
+        public boolean ocorrendoAgora() {
+            LocalDateTime agora = LocalDateTime.now();
+            return !agora.isBefore(horario) && agora.isBefore(horario.plusHours(2));
+        }
+
+        public boolean jaPassou() {
+            return LocalDateTime.now().isAfter(horario.plusHours(2));
+        }
+
+        public List<String> getParticipantes() { return participantes; }
+        public LocalDateTime getHorario() { return horario; }
+
         @Override
         public String toString() {
             DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
             return String.format("%s | %s | %s | %s | %s | participantes: %d",
-                    this.nome,
-                    this.categoria.name(),
-                    this.dataHora.format(fmt),
-                    this.endereco,
-                    this.descricao,
-                    Integer.valueOf(this.participantes.size())
+                    titulo,
+                    tipo.name(),
+                    horario.format(fmt),
+                    local,
+                    detalhes,
+                    Integer.valueOf(participantes.size())
             );
         }
     }
 
-    static class Usuario {
+    static class UsuarioInfo {
         private String nome;
         private String email;
         private String cidade;
 
-        public Usuario(String nome, String email, String cidade) {
+        public UsuarioInfo(String nome, String email, String cidade) {
             this.nome = nome;
             this.email = email;
             this.cidade = cidade;
         }
 
         public String getNome() { return nome; }
-        public String getEmail() { return email; }
         public String getCidade() { return cidade; }
-
-        @Override
-        public String toString() {
-            return nome + " (" + cidade + ")";
-        }
     }
 
-    private static final String FILE_NAME = "events.data";
-    private static List<Evento> eventos = new ArrayList<>();
-    private static Usuario usuario;
-    private static Scanner sc = new Scanner(System.in);
+    private static final String ARQUIVO = "events.data";
+    private static List<EventoInfo> listaEventos = new ArrayList<>();
+    private static UsuarioInfo usuarioAtual;
+    private static Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
         carregarEventos();
-        System.out.println("=== Sistema de Eventos ===");
-        cadastrarUsuario();
-        menuPrincipal();
-        salvarEventos();
+        System.out.println("=== Bem-vindo ao Gerenciador de Eventos ===");
+        registrarUsuario();
+        menu();
     }
 
-    private static void cadastrarUsuario() {
-        System.out.print("Digite seu nome: ");
-        String nome = sc.nextLine();
-        System.out.print("Digite seu email: ");
-        String email = sc.nextLine();
-        System.out.print("Digite sua cidade: ");
-        String cidade = sc.nextLine();
+    private static void registrarUsuario() {
+        System.out.print("Seu nome: ");
+        String nome = scanner.nextLine();
+        System.out.print("Seu email: ");
+        String email = scanner.nextLine();
+        System.out.print("Sua cidade: ");
+        String cidade = scanner.nextLine();
 
-        usuario = new Usuario(nome, email, cidade);
-        System.out.println("Usuário cadastrado com sucesso!\n");
+        usuarioAtual = new UsuarioInfo(nome, email, cidade);
+        System.out.println("Cadastro de usuário realizado com sucesso!\n");
     }
 
-    private static void menuPrincipal() {
+    private static void menu() {
         int opcao;
         do {
-            System.out.println("\n=== MENU PRINCIPAL ===");
-            System.out.println("1. Cadastrar evento");
-            System.out.println("2. Listar eventos");
-            System.out.println("3. Participar de um evento");
-            System.out.println("4. Meus eventos confirmados");
-            System.out.println("5. Cancelar participação");
+            System.out.println("\n=== MENU ===");
+            System.out.println("1. Adicionar evento");
+            System.out.println("2. Ver eventos");
+            System.out.println("3. Confirmar presença");
+            System.out.println("4. Meus eventos");
+            System.out.println("5. Cancelar presença");
             System.out.println("0. Sair");
             System.out.print("Escolha: ");
-            opcao = Integer.parseInt(sc.nextLine());
+            opcao = Integer.parseInt(scanner.nextLine());
 
             switch (opcao) {
-                case 1 -> cadastrarEvento();
+                case 1 -> adicionarEvento();
                 case 2 -> listarEventos();
-                case 3 -> participarEvento();
-                case 4 -> listarParticipacoes();
-                case 5 -> cancelarParticipacao();
+                case 3 -> confirmarPresenca();
+                case 4 -> listarMeusEventos();
+                case 5 -> cancelarPresenca();
                 case 0 -> System.out.println("Saindo...");
                 default -> System.out.println("Opção inválida!");
             }
         } while (opcao != 0);
     }
 
-    private static void cadastrarEvento() {
-        System.out.println("\n=== Cadastrar Evento ===");
-        System.out.print("Nome: ");
-        String nome = sc.nextLine();
-        System.out.print("Endereço: ");
-        String endereco = sc.nextLine();
+    private static void adicionarEvento() {
+        System.out.println("\n=== Adicionar Evento ===");
+        System.out.print("Título: ");
+        String titulo = scanner.nextLine();
+        System.out.print("Local: ");
+        String local = scanner.nextLine();
 
-        System.out.println("Categorias: ");
-        for (Categoria c : Categoria.values()) {
-            System.out.println("- " + c);
-        }
-        System.out.print("Escolha a categoria: ");
-        Categoria categoria = Categoria.valueOf(sc.nextLine().toUpperCase());
+        System.out.println("Tipos de evento: ");
+        for (TipoEvento t : TipoEvento.values()) System.out.println("- " + t);
+        System.out.print("Escolha o tipo: ");
+        TipoEvento tipo = TipoEvento.valueOf(scanner.nextLine().toUpperCase());
 
         System.out.print("Data e hora (dd/MM/yyyy HH:mm) ou apenas dd/MM/yyyy: ");
-        String dataHoraStr = sc.nextLine();
-        LocalDateTime dataHora;
-
-        if (dataHoraStr.length() == 10) {
-            LocalDate date = LocalDate.parse(dataHoraStr, DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            dataHora = date.atTime(20, 0);
+        String dataStr = scanner.nextLine();
+        LocalDateTime horario;
+        if (dataStr.length() == 10) {
+            LocalDate date = LocalDate.parse(dataStr, DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            horario = date.atTime(20, 0);
         } else {
-            dataHora = LocalDateTime.parse(dataHoraStr, DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+            horario = LocalDateTime.parse(dataStr, DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
         }
 
         System.out.print("Descrição: ");
-        String descricao = sc.nextLine();
+        String detalhes = scanner.nextLine();
 
-        eventos.add(new Evento(nome, endereco, categoria, dataHora, descricao));
-        System.out.println("Evento cadastrado com sucesso!");
+        EventoInfo novoEvento = new EventoInfo(titulo, local, tipo, horario, detalhes);
+        listaEventos.add(novoEvento);
+        salvarEventos(); // Salva imediatamente no arquivo
+        System.out.println("Evento adicionado com sucesso!");
     }
 
     private static void listarEventos() {
-        System.out.println("\n=== Eventos Cadastrados ===");
-        if (eventos.isEmpty()) {
+        System.out.println("\n=== Eventos Disponíveis ===");
+        if (listaEventos.isEmpty()) {
             System.out.println("Nenhum evento cadastrado.");
             return;
         }
 
-        eventos.sort(Comparator.comparing(Evento::getDataHora));
-        for (int i = 0; i < eventos.size(); i++) {
-            Evento e = eventos.get(i);
-            String status = e.isOcorrendoAgora() ? "⏳ (ocorrendo agora)" :
-                    e.jaOcorreu() ? "✅ (já ocorreu)" : "";
+        listaEventos.sort(Comparator.comparing(EventoInfo::getHorario));
+        for (int i = 0; i < listaEventos.size(); i++) {
+            EventoInfo e = listaEventos.get(i);
+            String status = e.ocorrendoAgora() ? "⏳ (ocorrendo agora)" :
+                    e.jaPassou() ? "✅ (já ocorreu)" : "";
             System.out.println("[" + i + "] " + e + " " + status);
         }
     }
 
-    private static void participarEvento() {
+    private static void confirmarPresenca() {
         listarEventos();
-        System.out.print("\nDigite o número do evento: ");
-        int idx = Integer.parseInt(sc.nextLine());
-        if (idx >= 0 && idx < eventos.size()) {
-            Evento e = eventos.get(idx);
-            e.adicionarParticipante(usuario.getNome());
-            System.out.println("Participação confirmada!");
+        System.out.print("\nEscolha o evento para confirmar presença: ");
+        int idx = Integer.parseInt(scanner.nextLine());
+        if (idx >= 0 && idx < listaEventos.size()) {
+            listaEventos.get(idx).adicionarParticipante(usuarioAtual.getNome());
+            salvarEventos(); // Salva alteração imediata
+            System.out.println("Presença confirmada!");
         } else {
             System.out.println("Evento inválido!");
         }
     }
 
-    private static void listarParticipacoes() {
+    private static void listarMeusEventos() {
         System.out.println("\n=== Meus Eventos ===");
-        for (Evento e : eventos) {
-            if (e.getParticipantes().contains(usuario.getNome())) {
-                System.out.println(e);
-            }
+        for (EventoInfo e : listaEventos) {
+            if (e.getParticipantes().contains(usuarioAtual.getNome())) System.out.println(e);
         }
     }
 
-    private static void cancelarParticipacao() {
-        System.out.println("\n=== Cancelar Participação ===");
-        List<Evento> meus = new ArrayList<>();
-        for (Evento e : eventos) {
-            if (e.getParticipantes().contains(usuario.getNome())) meus.add(e);
+    private static void cancelarPresenca() {
+        List<EventoInfo> meus = new ArrayList<>();
+        for (EventoInfo e : listaEventos) {
+            if (e.getParticipantes().contains(usuarioAtual.getNome())) meus.add(e);
         }
 
         if (meus.isEmpty()) {
@@ -218,33 +203,31 @@ public class SistemaDeEntregasEventoConsole {
             return;
         }
 
-        for (int i = 0; i < meus.size(); i++) {
-            System.out.println("[" + i + "] " + meus.get(i));
-        }
-
-        System.out.print("Digite o número do evento para cancelar: ");
-        int idx = Integer.parseInt(sc.nextLine());
+        for (int i = 0; i < meus.size(); i++) System.out.println("[" + i + "] " + meus.get(i));
+        System.out.print("Escolha o evento para cancelar presença: ");
+        int idx = Integer.parseInt(scanner.nextLine());
         if (idx >= 0 && idx < meus.size()) {
-            meus.get(idx).removerParticipante(usuario.getNome());
-            System.out.println("Participação cancelada!");
+            meus.get(idx).removerParticipante(usuarioAtual.getNome());
+            salvarEventos(); // Salva alteração imediata
+            System.out.println("Presença cancelada!");
         } else {
             System.out.println("Número inválido!");
         }
     }
 
     private static void salvarEventos() {
-        try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(FILE_NAME))) {
-            out.writeObject(eventos);
+        try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(ARQUIVO))) {
+            out.writeObject(listaEventos);
         } catch (IOException e) {
             System.err.println("Erro ao salvar eventos: " + e.getMessage());
         }
     }
 
     private static void carregarEventos() {
-        File f = new File(FILE_NAME);
+        File f = new File(ARQUIVO);
         if (!f.exists()) return;
         try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(f))) {
-            eventos = (List<Evento>) in.readObject();
+            listaEventos = (List<EventoInfo>) in.readObject();
         } catch (Exception e) {
             System.err.println("Erro ao carregar eventos: " + e.getMessage());
         }
